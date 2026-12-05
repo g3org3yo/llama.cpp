@@ -1,0 +1,3 @@
+# Upstream llama.cpp ships "*.bat" / "*.ps1" in its root .gitignore; re-include ours.
+!*.bat
+!*.ps1

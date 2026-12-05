@@ -1,0 +1,8 @@
+# Everything that is ours lives under local/. Upstream llama.cpp files are never edited.
+#
+# The repo is used from Windows 11 AND from CachyOS off the same disk: LF by default (a .sh
+# stored with CRLF dies on Linux with "$'\r': command not found"), CRLF where cmd wants it.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+

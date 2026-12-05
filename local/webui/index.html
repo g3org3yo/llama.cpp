@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="el" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen4 Console — llama.cpp · RTX 3090</title>
+<meta name="description" content="Τοπικό dashboard για τον llama.cpp server: decode/prefill tok/s, GPU telemetry, KV cache, ιστορικό αιτημάτων.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2331d0a0' stroke-width='1.9' stroke-linecap='round'><rect x='7' y='7' width='10' height='10' rx='2'/><path d='M10 3v3M14 3v3M10 18v3M14 18v3M3 10h3M3 14h3M18 10h3M18 14h3'/></svg>">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"><svg class="ico"><use href="icons.svg#i-chip"></use></svg></span>
+    <span class="brand-text">
+      <strong>Qwen4 Console</strong>
+      <small id="brand-sub">llama.cpp · RTX 3090</small>
+    </span>
+  </div>
+
+  <div class="status-wrap">
+    <span class="pill" id="pill-engine" data-state="down"><i class="dot"></i><span data-i18n="state_down">offline</span></span>
+  </div>
+
+  <div class="topbar-actions">
+    <button class="icon-btn" id="btn-lang" title="Language">EN</button>
+    <button class="icon-btn" id="btn-theme" title="Theme"><svg class="ico"><use href="icons.svg#i-moon"></use></svg></button>
+    <a class="btn btn-ghost" href="http://127.0.0.1:8099" target="_blank" rel="noopener">
+      <svg class="ico"><use href="icons.svg#i-external"></use></svg><span data-i18n="engine_ui">Engine UI</span>
+    </a>
+  </div>
+</header>
+
+<main id="main" class="layout">
+
+  <!-- ─── left rail ─── -->
+  <aside class="rail">
+
+    <section class="card">
+      <div class="card-head">
+        <h2 data-i18n="engine">Engine</h2>
+        <span class="chip" id="chip-uptime">—</span>
+      </div>
+      <div class="facts">
+        <div class="fact"><span data-i18n="model">Μοντέλο</span><b id="f-model">—</b></div>
+        <div class="fact"><span data-i18n="quant">Quant</span><b id="f-quant">—</b></div>
+        <div class="fact"><span data-i18n="context">Context</span><b id="f-ctx">—</b></div>
+        <div class="fact"><span data-i18n="slots">Slots</span><b id="f-slots">—</b></div>
+        <div class="fact"><span data-i18n="mtp">MTP draft</span><b id="f-mtp">—</b></div>
+        <div class="fact"><span data-i18n="port">Port</span><b class="mono">8099</b></div>
+      </div>
+    </section>
+
+    <section class="card card-hero">
+      <div class="hero-top">
+        <span class="eyebrow" data-i18n="decode">decode</span>
+        <span class="hero-unit">tok/s</span>
+      </div>
+      <div class="hero-value" id="v-decode">0<span class="hero-dec">.0</span></div>
+      <svg class="spark" id="spark-decode" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="grad-decode" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--ui-accent)" stop-opacity=".35"/>
+            <stop offset="100%" stop-color="var(--ui-accent)" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path class="spark-area" d=""></path>
+        <path class="spark-line" d=""></path>
+      </svg>
+      <div class="facts facts-tight">
+        <div class="fact"><span data-i18n="peak">peak</span><b id="f-peak">—</b></div>
+        <div class="fact"><span data-i18n="prefill">prefill</span><b id="f-prefill">—</b></div>
+        <div class="fact"><span data-i18n="ttft">TTFT</span><b id="f-ttft">—</b></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 data-i18n="gpu">GPU</h2>
+        <span class="chip" id="chip-gpu-name">—</span>
+      </div>
+      <div class="vram-row">
+        <b id="f-vram">—</b><span class="muted"> / <span id="f-vram-total">—</span> GB</span>
+      </div>
+      <div class="meter"><i id="m-vram" style="width:0%"></i></div>
+      <div class="facts">
+        <div class="fact"><span data-i18n="power">power</span><b id="f-power">—</b></div>
+        <div class="fact"><span data-i18n="temp">temp</span><b id="f-temp">—</b></div>
+        <div class="fact"><span data-i18n="util">util</span><b id="f-util">—</b></div>
+        <div class="fact"><span data-i18n="clocks">clocks</span><b id="f-clocks">—</b></div>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- ─── main column ─── -->
+  <section class="col">
+
+    <div class="tiles">
+      <article class="tile">
+        <span class="tile-label" data-i18n="prompt_eval">prompt eval</span>
+        <b class="tile-value" id="t-prefill">0</b><span class="tile-unit">tok/s</span>
+      </article>
+      <article class="tile">
+        <span class="tile-label" data-i18n="mtp_accept">MTP accept</span>
+        <b class="tile-value" id="t-accept">—</b><span class="tile-unit">%</span>
+      </article>
+      <article class="tile">
+        <span class="tile-label" data-i18n="tokens_generated">tokens</span>
+        <b class="tile-value" id="t-tokens">0</b><span class="tile-unit" id="t-tokens-note">—</span>
+      </article>
+      <article class="tile">
+        <span class="tile-label" data-i18n="requests">requests</span>
+        <b class="tile-value" id="t-requests">0</b><span class="tile-unit" id="t-requests-note">—</span>
+      </article>
+    </div>
+
+    <article class="card card-chart">
+      <div class="card-head">
+        <h2 data-i18n="throughput">Throughput</h2>
+        <div class="legend">
+          <span class="key"><i class="sw" style="background:var(--ui-chart-1)"></i><span data-i18n="decode">decode</span></span>
+          <span class="key"><i class="sw" style="background:var(--ui-chart-2)"></i><span data-i18n="prefill">prefill</span></span>
+          <span class="chip" id="chip-window">3 min</span>
+        </div>
+      </div>
+      <svg class="chart" id="chart" viewBox="0 0 720 200" preserveAspectRatio="none" aria-hidden="true">
+        <g class="grid" id="chart-grid"></g>
+        <path class="line" id="line-decode" stroke="var(--ui-chart-1)"></path>
+        <path class="line" id="line-prefill" stroke="var(--ui-chart-2)"></path>
+        <text class="axis" id="axis-max" x="6" y="14">—</text>
+        <text class="axis" id="axis-min" x="6" y="192">0</text>
+      </svg>
+    </article>
+
+    <div class="duo">
+      <article class="card">
+        <div class="card-head"><h2 data-i18n="context_use">Context &amp; KV</h2><span class="chip" id="chip-kv">—</span></div>
+        <div class="meter meter-tall"><i id="m-kv" style="width:0%"></i></div>
+        <div class="facts">
+          <div class="fact"><span data-i18n="max_prompt">max prompt</span><b id="f-maxtok">—</b></div>
+          <div class="fact"><span data-i18n="cached">cached</span><b id="f-cached">—</b></div>
+          <div class="fact"><span data-i18n="decodes">decodes</span><b id="f-ndecode">—</b></div>
+          <div class="fact"><span data-i18n="drafts">drafts</span><b id="f-drafts">—</b></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head"><h2 data-i18n="current_req">Τρέχον αίτημα</h2></div>
+        <div class="facts" id="current-facts">
+          <div class="fact"><span data-i18n="prompt_tok">prompt tokens</span><b id="c-prompt">—</b></div>
+          <div class="fact"><span data-i18n="gen_tok">generated</span><b id="c-gen">—</b></div>
+          <div class="fact"><span data-i18n="decode">decode</span><b id="c-decode">—</b></div>
+          <div class="fact"><span data-i18n="elapsed">elapsed</span><b id="c-elapsed">—</b></div>
+        </div>
+        <p class="hint" data-i18n="current_hint">Εμφανίζεται μόνο όσο τρέχει αίτημα· τα νούμερα έρχονται από τους counters του engine.</p>
+      </article>
+    </div>
+
+    <article class="card">
+      <div class="card-head">
+        <h2 data-i18n="recent">Πρόσφατα αιτήματα</h2>
+        <span class="chip" id="chip-count">0</span>
+      </div>
+      <div class="table-wrap">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th data-i18n="time">Ώρα</th>
+              <th class="num" data-i18n="prompt_tok">prompt</th>
+              <th class="num" data-i18n="gen_tok">generated</th>
+              <th class="num" data-i18n="decode">decode</th>
+              <th class="num" data-i18n="prefill">prefill</th>
+              <th class="num" data-i18n="accept">accept</th>
+            </tr>
+          </thead>
+          <tbody id="hist-body">
+            <tr class="empty"><td colspan="6" data-i18n="no_req">Κανένα αίτημα ακόμη — τρέξε ένα από κάτω ή στείλε από το Hermes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2 data-i18n="probe">Δοκιμή ταχύτητας</h2>
+        <span class="chip" id="chip-probe" hidden>—</span>
+      </div>
+      <div class="probe">
+        <textarea id="probe-in" rows="3" spellcheck="false" data-i18n-ph="probe_ph">Γράψε μια παράγραφο για τους φάρους…</textarea>
+        <div class="probe-actions">
+          <label class="check"><input type="checkbox" id="probe-think"> <span data-i18n="thinking">thinking</span></label>
+          <label class="field"><span data-i18n="max_tokens">max tokens</span><input type="number" id="probe-max" value="300" min="16" max="4096" step="16"></label>
+          <button class="btn btn-primary" id="probe-run"><svg class="ico"><use href="icons.svg#i-play"></use></svg><span data-i18n="run">Εκτέλεση</span></button>
+          <button class="btn btn-ghost" id="probe-stop" hidden><svg class="ico"><use href="icons.svg#i-stop"></use></svg><span data-i18n="stop">Στοπ</span></button>
+        </div>
+        <pre class="out" id="probe-out" hidden></pre>
+      </div>
+    </article>
+
+    <footer class="foot">
+      <span>llama.cpp · <span id="f-model-foot">—</span></span>
+      <span class="sep">·</span>
+      <span>engine <b class="mono">127.0.0.1:8099</b> — dashboard <b class="mono" id="f-port">8098</b></span>
+      <span class="sep">·</span>
+      <span><button class="link" id="btn-refresh" data-i18n="refresh">ανανέωση</button> <span id="poll-age" class="muted"></span></span>
+    </footer>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
