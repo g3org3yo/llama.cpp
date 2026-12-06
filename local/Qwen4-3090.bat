@@ -16,6 +16,10 @@ set "HERE=%~dp0"
 set "ROOT=%~dp0.."
 set "LLAMA=%ROOT%\build\bin\llama-server.exe"
 set "MODEL=F:\Projects\Models\Qwen4-35B\UD-IQ4_XS\Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+REM  A model chosen in the menu (F:\Projects\Models\START-MODEL.bat) overrides the default.
+if defined MODEL_GGUF set "MODEL=%MODEL_GGUF%"
+if not defined MODEL_LABEL set "MODEL_LABEL=Qwen4-35B-A3B  (UD-IQ4_XS)"
+title %MODEL_LABEL%  ^|  close this window = unload + free VRAM
 set "WATCH=%HERE%qwen4-watchdog.ps1"
 set "DASH=%HERE%webui\server.py"
 set "PORT=8099"
@@ -28,9 +32,11 @@ if not exist "%HERE%engine-flags.txt" goto noflags
 set "FLAGS="
 set /p FLAGS=<"%HERE%engine-flags.txt"
 if not defined FLAGS goto noflags
+REM  Some quantizations ship the MTP head as a separate file (Heretic does): -md points at it.
+if defined MODEL_MTP set FLAGS=%FLAGS% -md "%MODEL_MTP%"
 
 echo ============================================================
-echo   Qwen4-35B-A3B  ^(UD-IQ4_XS^)   llama.cpp   64k ctx
+echo   %MODEL_LABEL%   ^|   llama.cpp   64k ctx
 echo   Close this window  ==^>  model unloads, VRAM is freed
 echo ============================================================
 echo.

@@ -53,6 +53,18 @@ If the rebase ever stops, our commit only adds files under `local/`, so the fix 
 `git rebase --skip` or `git checkout --theirs local/` — never edit upstream files to
 resolve it.
 
+## Picking a model
+
+`F:\Projects\Models\START-MODEL.bat` lists every model set under `F:\Projects\Models`, says which
+engine serves it, and starts that engine's own launcher. For this repo it exports `MODEL_GGUF`
+(plus `MODEL_MTP` when an `mtp-*.gguf` sits next to the model, appended as `-md`), so the
+launcher keeps its VRAM gate, dashboard and unload-on-close:
+
+```
+set MODEL_GGUF=F:\Projects\Models\Qwen4-35B-A3B-Heretic\Qwen4-35B-A3B-Heretic-IQ4_XS.gguf
+local\Qwen4-3090.bat
+```
+
 ## Rebuilding the engine
 
 The fork's source changes with every sync; the binary does not. After a sync that
