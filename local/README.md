@@ -67,11 +67,18 @@ local\Qwen4-3090.bat
 
 ## Rebuilding the engine
 
-The fork's source changes with every sync; the binary does not. After a sync that
-touches CUDA/ggml code:
+The fork's source changes with every sync; the binary does not. `build/bin` is a drop of
+prebuilt binaries, not a CMake tree, so a rebuild configures its own folder:
 
 ```
-cmake --build build --config Release -j --target llama-server
+cmake -S . -B build-cuda -G "Visual Studio 17 2022" -A x64 -DGGML_CUDA=ON ^
+      -DCMAKE_CUDA_ARCHITECTURES=86 -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+cmake --build build-cuda --config Release --target llama-server -j 8
 ```
 
-`build/` is git-ignored, so each machine needs its own compile.
+Then copy `build-cuda\bin\Release\*` over `build\bin\` — do not delete the folder, the cublas
+DLLs live there and CMake does not produce them. Keep the previous binaries as
+`build\bin.old-<build>` until `llama-server.exe --version` reports the new build and the launcher
+starts a model.
+
+`build-cuda/`, `build/` are git-ignored, so each machine needs its own compile.
